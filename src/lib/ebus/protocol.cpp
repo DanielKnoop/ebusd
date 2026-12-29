@@ -58,6 +58,10 @@ bool ActiveBusRequest::notify(result_t result, const SlaveSymbolString& slave) {
 ProtocolHandler* ProtocolHandler::create(const ebus_protocol_config_t config,
   ProtocolListener* listener) {
   const char* name = config.device;
+  if (strncmp(name, "tgdev:", 6) == 0) {
+    extern ProtocolHandler* createTelegramm(ebus_protocol_config_t, ProtocolListener*);
+    return createTelegramm(config, listener);
+  }
   bool enhanced = false;
   uint8_t speed = 0;
   if (name[0] == 'e' && name[1] && name[2] && name[3] == ':') {

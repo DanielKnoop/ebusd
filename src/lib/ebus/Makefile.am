@@ -14,7 +14,7 @@ libebus_a_SOURCES = \
 		    device_trans.h device_trans.cpp \
 		    transport.h transport.cpp \
 		    protocol.h protocol.cpp \
-		    protocol_direct.h protocol_direct.cpp \
+		    protocol_direct.h protocol_direct.cpp telegramm_handler.cpp passiv.c passiv.h paket.h telegramm.h \
 		    message.h message.cpp \
 		    stringhelper.h stringhelper.cpp
 

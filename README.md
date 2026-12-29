@@ -1,3 +1,11 @@
+> **Entwicklungszweig** auf Basis von v26.1-weishaupt.3. Ergänzt das Gerät `tgdev:` für den
+> [GPIO-Telegrammtreiber](https://github.com/DanielKnoop/ttyebus/tree/dev/gpio-telegramm/gpio), zum Beispiel
+> `--device=tgdev:/dev/ttyebus_gpio`. Der Treiber führt ganze Aufträge aus, ebusd sendet keine einzelnen Bytes.
+> **Nur Lesen und Scannen**, die erlaubten Befehle stehen in `src/lib/ebus/paket.h` und müssen zum Treiber passen.
+> Schreibbefehle werden abgelehnt. Nach einer Empfangslücke wird eine Lesung einmal wiederholt.
+> Dieser bereinigte Stand ist am Simulator geprüft. Auf der eigenen Anlage läuft eine Fassung mit
+> zusätzlichen Diagnosefunktionen.
+
 ebusd - eBUS daemon
 ===================
 
