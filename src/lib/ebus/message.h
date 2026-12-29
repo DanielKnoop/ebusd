@@ -1812,8 +1812,9 @@ class MessageMap : public MappedFileReader {
   /**
    * Invalidate cached data of the @a Message and all other instances with a matching name key.
    * @param message the @a Message to invalidate.
+   * @param keepSelf Nur andere Instanzen nach vollständigem Empfang invalidieren.
    */
-  void invalidateCache(Message* message);
+  void invalidateCache(Message* message, bool keepSelf = false);
 
   /**
    * Resolve the target messages of all carrier messages.

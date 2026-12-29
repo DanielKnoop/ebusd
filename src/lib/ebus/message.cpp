@@ -1498,7 +1498,7 @@ result_t ChainedMessage::prepareMasterPart(size_t index, char separator, istring
   }
   if (index == 0) {
     for (size_t i = 0; i < cnt; i++) {
-      m_lastMasterUpdateTimes[index] = m_lastSlaveUpdateTimes[index] = 0;
+      m_lastMasterUpdateTimes[i] = m_lastSlaveUpdateTimes[i] = 0;
     }
   }
   return result;
@@ -1508,6 +1508,15 @@ result_t ChainedMessage::storeLastData(const MasterSymbolString& master, const S
   // determine index from master ID
   size_t index = 0;
   if (checkId(master, &index)) {
+    if (!m_isWrite) {
+      // Ein neuer Teil ersetzt auch die Folgeteile der vorigen Leserunde.
+      // Empfangene Abfragen durchlaufen prepareMasterPart nicht.
+      // Nach dem letzten Teil benötigt jede Runde einen neuen Anfang.
+      const size_t first = m_lastSlaveUpdateTimes[getCount()-1] ? 0 : index;
+      for (size_t i = first; i < getCount(); ++i) {
+        m_lastMasterUpdateTimes[i] = m_lastSlaveUpdateTimes[i] = 0;
+      }
+    }
     result_t result = storeLastData(index, master);
     if (result >= RESULT_OK) {
       result = storeLastData(index, slave);
@@ -1566,6 +1575,10 @@ result_t ChainedMessage::combineLastParts() {
     }
     if (minTime == 0 || maxTime == 0 || maxTime-minTime > m_maxTimeDiff) {
       return RESULT_CONTINUE;
+    }
+    if (!m_isWrite && index > 0 && ((*m_lastMasterDatas[0])[0] != (*m_lastMasterDatas[index])[0]
+        || (*m_lastMasterDatas[0])[1] != (*m_lastMasterDatas[index])[1])) {
+      return RESULT_CONTINUE;  // Keine Antworten verschiedener Absender oder Ziele kombinieren.
     }
   }
   // everything was completely retrieved in short time
@@ -3142,11 +3155,13 @@ class MessageMapLock {
   MessageMap* m_map;
 };
 
-void MessageMap::invalidateCache(Message* message) {
+void MessageMap::invalidateCache(Message* message, bool keepSelf) {
   if (message->m_data == DataFieldSet::getIdentFields()) {
     return;
   }
-  message->m_lastUpdateTime = 0;
+  if (!keepSelf) {
+    message->m_lastUpdateTime = 0;
+  }
   string circuit = message->getCircuit();
   string name = message->getName();
   deque<Message*> messages;

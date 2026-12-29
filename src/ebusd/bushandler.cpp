@@ -480,7 +480,10 @@ void BusHandler::notifyProtocolMessage(MessageDirection direction, const MasterS
         response.getStr().c_str());
     }
   } else {
-    m_messages->invalidateCache(message);
+    const bool chainedRead = message->getCount() > 1 && !message->isWrite();
+    if (!chainedRead) {
+      m_messages->invalidateCache(message);
+    }
     string circuit = message->getCircuit();
     string name = message->getName();
     const char* mode = message->isScanMessage() ? message->isWrite() ? "scan-write" : "scan-read"
@@ -488,6 +491,14 @@ void BusHandler::notifyProtocolMessage(MessageDirection direction, const MasterS
       : message->getPollPriority() > 0 ? message->isWrite() ? "poll-write" : "poll-read"
       : message->isWrite() ? "write" : "read";
     result_t result = message->storeLastData(command, response);
+    if (chainedRead) {
+      if (result == RESULT_CONTINUE) {
+        return;  // Vorigen vollständigen Stand behalten, keine Teilwerte verteilen.
+      }
+      if (result == RESULT_OK) {
+        m_messages->invalidateCache(message, true);
+      }
+    }
     ostringstream output;
     if (result == RESULT_OK) {
       result = message->decodeLastData(pt_any, false, nullptr, -1, OF_NONE, &output);
