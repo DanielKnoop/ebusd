@@ -5,6 +5,8 @@
 > muss zum Treiber passen. Am Gerät bestätigt ist beim Schreiben bisher nur die Normaltemperatur (Register 0500).
 > Schreiben mit Absender `ff` braucht die Freigabe einer eigenen Buswache in `/run/wcmguard/state`, die nicht
 > enthalten ist. Das Format steht in `src/lib/ebus/freigabe.h`. Ohne diese Datei bleibt es gesperrt.
+> `--dump --dumpfile=fifo-v1:/pfad` gibt die empfangenen Zeichen ohne Blockieren in eine vorhandene FIFO aus, etwa
+> für eine solche Buswache. Das Format steht in `src/lib/utils/fifo.h`.
 > Nach einer Empfangslücke oder leeren Antwort wird eine Lesung einmal wiederholt, ein begonnener Schreibbefehl nie.
 > Dieser bereinigte Stand ist am Simulator geprüft. Auf der eigenen Anlage läuft eine Fassung mit
 > zusätzlichen Diagnosefunktionen.

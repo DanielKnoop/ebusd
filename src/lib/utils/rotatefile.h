@@ -24,6 +24,7 @@
 #include <iostream>
 #include <fstream>
 #include <string>
+#include "lib/utils/fifo.h"
 
 namespace ebusd {
 
@@ -69,6 +70,11 @@ class RotateFile {
   bool isEnabled() { return m_enabled; }
 
   /**
+   * Mark a loss of received bytes for the reader of a fifo-v1 dump. No effect on a normal file.
+   */
+  void markGap() { m_fifo.reset(); }
+
+  /**
    * Write a number of bytes to the stream.
    * @param value the pointer to the bytes to write.
    * @param size the number of bytes to write.
@@ -80,6 +86,12 @@ class RotateFile {
 
 
  private:
+  /** @return whether dumping to an existing FIFO without ever blocking (prefix "fifo-v1:"). */
+  bool isFifo() const { return !m_textMode && m_fileName.compare(0, 9, "fifo-v1:/") == 0; }
+
+  /** the FIFO writer, only used with @a isFifo(). */
+  DumpFifo m_fifo;
+
   /** whether writing to the file is enabled. */
   bool m_enabled;
 

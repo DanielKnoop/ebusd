@@ -237,6 +237,7 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
     passiv_init(&decoder_);
     eigeneFahrt_ = false;
     luecke_ = true;
+    if (m_dumpFile) m_dumpFile->markGap();
   }
 
   void trennen() {

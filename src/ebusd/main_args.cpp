@@ -219,7 +219,8 @@ static const argDef argDefs[] = {
 
   {nullptr,          0,        nullptr,    0, "Binary dump options:"},
   {"dump",           'D',      nullptr,    0, "Enable binary dump of received bytes"},
-  {"dumpfile",       O_DMPFIL, "FILE",     0, "Dump received bytes to FILE [/tmp/" PACKAGE "_dump.bin]"},
+  {"dumpfile",       O_DMPFIL, "FILE",     0, "Dump received bytes to FILE [/tmp/" PACKAGE "_dump.bin], "
+    "or with \"fifo-v1:/PATH\" non-blocking to an existing FIFO (0x7d before each byte, 0x7e after a gap)"},
   {"dumpsize",       O_DMPSIZ, "SIZE",     0, "Make dump file no larger than SIZE kB [100]"},
   {"dumpflush",      O_DMPFLU, nullptr,    0, "Flush each byte"},
 

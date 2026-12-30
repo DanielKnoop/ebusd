@@ -12,7 +12,7 @@ libutils_a_SOURCES = \
 		     clock.h clock.cpp \
 		     queue.h \
 		     notify.h \
-		     rotatefile.h rotatefile.cpp \
+		     rotatefile.h rotatefile.cpp fifo.h \
 		     httpclient.h httpclient.cpp
 
 distclean-local:

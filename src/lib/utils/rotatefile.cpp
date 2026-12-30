@@ -47,6 +47,10 @@ bool RotateFile::setEnabled(bool enabled) {
     fclose(m_stream);
     m_stream = nullptr;
   }
+  if (isFifo()) {
+    m_fifo.reset();
+    return true;
+  }
   if (enabled) {
     m_stream = fopen(m_fileName.c_str(), m_textMode ? "w" : "wb");
     m_fileSize = 0;
@@ -71,6 +75,10 @@ bool RotateFile::setEnabled(bool enabled) {
 }
 
 void RotateFile::write(const unsigned char* value, const size_t size, const bool received, const bool bytes) {
+  if (m_enabled && isFifo()) {
+    m_fifo.send(m_fileName.c_str()+8, value, size);
+    return;
+  }
   if (!m_enabled || !m_stream) {
     return;
   }
