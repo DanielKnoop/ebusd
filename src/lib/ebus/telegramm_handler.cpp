@@ -424,12 +424,16 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
     // Ergebnis allein einen Verlust enthalten, ohne eigenes RX-Ereignis.
     if (!luecke_ && (e.fehler == TG_VERLUST || e.fehler == TG_UART)) luecke();
     const auto& m = aktiv_->getMaster();
-    if (luecke_) {
+    // Zwei Nullbytes nach dem ACK sind eine CRC-gültige leere Antwort.
+    // Alle freigegebenen Lesungen erwarten Daten, also wie eine Lücke werten.
+    const bool leer = e.flags & TG_GUELTIG && e.n == 1 && !e.daten[0];
+    if (luecke_ || leer) {
       // Der Treiber nimmt nur Lese- und Scanbefehle an. Ein
       // Rundruf wird trotzdem nicht wiederholt, wenn er gesendet wurde.
       if (!zweiter_ && !(m[1] == BROADCAST && e.tx_us)) {
-        logNotice(lf_bus, "tg: receive gap %s, repeat read to %2.2x once",
-                  e.tx_us ? "after start" : "before start", m[1]);
+        logNotice(lf_bus, "tg: %s, repeat read to %2.2x once",
+                  leer ? "empty response" : e.tx_us ? "receive gap after start"
+                       : "receive gap before start", m[1]);
         zurueckstellen();
         status(ps_idle);
       } else {
