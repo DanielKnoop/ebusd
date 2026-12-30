@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Vollständige Transaktionen über den Telegrammmodus des ttyebus-GPIO-Treibers.
-// Kein Byte-Sendepfad und keine eigene SYN-Uhr. Nur Lese- und Scanbefehle.
+// Kein Byte-Sendepfad und keine eigene SYN-Uhr. Lese- und Scanbefehle sowie
+// die Einstellungen aus tg_schreiben.
 #ifdef HAVE_CONFIG_H
 #include <config.h>
 #endif
 #include "lib/ebus/protocol.h"
 #include "lib/utils/log.h"
 #include "paket.h"
+#include "freigabe.h"
 #include "telegramm.h"
 extern "C" {
 #include "passiv.h"
@@ -212,6 +214,9 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
   BusRequest* nochmal_ = nullptr;
   bool zweiter_ = false;
   tg_paket offen_{};
+  Freigabe freigabe_;
+  bool schreibt_ = false;
+  unsigned eigene_ = 0;  // empfangene Zeichen der eigenen Fahrt
   uint64_t nummer_ = 0, frist_ = 0, letztesRx_ = 0, pollAb_ = 0;
 
   void status(ProtocolState zustand, result_t fehler = RESULT_OK) {
@@ -269,6 +274,7 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
     BusRequest* r = aktiv_;
     aktiv_ = nullptr;
     offen_.id = 0;
+    schreibt_ = false;
     if (rc == RESULT_OK) melden(md_send, r->getMaster(), antwort);
     abschliessen(r, rc, antwort);
     status(hasSignal() ? ps_idle : ps_noSignal, rc);
@@ -316,6 +322,16 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
     if (tg_geschuetzt(&a)) {
       fertig(RESULT_ERR_SEND, SlaveSymbolString());
       return;
+    }
+    schreibt_ = tg_schreiben(&a);
+    eigene_ = 0;
+    if (schreibt_ && m[0] == 0xff) {
+      // Auch nach verlorener Arbitrierung erneut prüfen.
+      if (const char* grund = freigabe_.sperre()) {
+        logError(lf_bus, "tg: write refused, %s", grund);
+        fertig(RESULT_ERR_SEND, SlaveSymbolString());
+        return;
+      }
     }
     status(ps_send);
   }
@@ -381,6 +397,7 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
     // Nach einer Pause verlängert das Auslesen alter Daten kein Busleben.
     letztesRx_ = e.zeit_us;
     eigeneFahrt_ |= eigen;
+    eigene_ += eigen;
     passiv_rx(&decoder_, e.zeit_us, e.daten[0], 0);
     passiv_event roh;
     while (passiv_pop(&decoder_, &roh)) {
@@ -424,20 +441,25 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
     // Ergebnis allein einen Verlust enthalten, ohne eigenes RX-Ereignis.
     if (!luecke_ && (e.fehler == TG_VERLUST || e.fehler == TG_UART)) luecke();
     const auto& m = aktiv_->getMaster();
+    // Ein verlorenes erstes Zeichen hat noch keinen Schreibbefehl begonnen.
+    // Danach nie wiederholen, der Aufrufer liest den Wert zurück.
+    const bool begonnen = schreibt_ && e.tx_us && !(e.fehler == TG_BUS && eigene_ <= 1);
+    if (begonnen && m[0] == 0xff) freigabe_.gesendet();
     // Zwei Nullbytes nach dem ACK sind eine CRC-gültige leere Antwort.
     // Alle freigegebenen Lesungen erwarten Daten, also wie eine Lücke werten.
-    const bool leer = e.flags & TG_GUELTIG && e.n == 1 && !e.daten[0];
+    // Ein Schreibbefehl bekommt dagegen immer eine leere Antwort.
+    const bool leer = !schreibt_ && e.flags & TG_GUELTIG && e.n == 1 && !e.daten[0];
     if (luecke_ || leer) {
-      // Der Treiber nimmt nur Lese- und Scanbefehle an. Ein
+      // Lesungen und nicht begonnene Schreibbefehle einmal wiederholen. Ein
       // Rundruf wird trotzdem nicht wiederholt, wenn er gesendet wurde.
-      if (!zweiter_ && !(m[1] == BROADCAST && e.tx_us)) {
+      if (!zweiter_ && !begonnen && !(m[1] == BROADCAST && e.tx_us)) {
         logNotice(lf_bus, "tg: %s, repeat read to %2.2x once",
                   leer ? "empty response" : e.tx_us ? "receive gap after start"
                        : "receive gap before start", m[1]);
         zurueckstellen();
         status(ps_idle);
       } else {
-        fertig(RESULT_ERR_DEVICE, antwort);
+        fertig(begonnen ? RESULT_ERR_SEND : RESULT_ERR_DEVICE, antwort);
       }
       return true;
     }
@@ -449,7 +471,7 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
       if (quittiert) return false;  // Widersprüchlicher Abschluss: kein Retry.
       // Nach dem ersten Sendestart kann auch ein Rundruf bereits gewirkt
       // haben. RESULT_ERR_SEND beendet die äußere Retry-Schleife.
-      if (bc && e.tx_us) {
+      if (begonnen || (bc && e.tx_us)) {
         fertig(RESULT_ERR_SEND, antwort);
         return true;
       }

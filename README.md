@@ -1,8 +1,11 @@
 > **Entwicklungszweig** auf Basis von v26.1-weishaupt.3. Ergänzt das Gerät `tgdev:` für den
 > [GPIO-Telegrammtreiber](https://github.com/DanielKnoop/ttyebus/tree/dev/gpio-telegramm/gpio), zum Beispiel
 > `--device=tgdev:/dev/ttyebus_gpio`. Der Treiber führt ganze Aufträge aus, ebusd sendet keine einzelnen Bytes.
-> **Nur Lesen und Scannen**, die erlaubten Befehle stehen in `src/lib/ebus/paket.h` und müssen zum Treiber passen.
-> Schreibbefehle werden abgelehnt. Nach einer Empfangslücke oder leeren Antwort wird eine Lesung einmal wiederholt.
+> Erlaubt sind die Lese- und Scanbefehle und die Einstellungen am Raumgerät aus `src/lib/ebus/paket.h`. Die Datei
+> muss zum Treiber passen. Am Gerät bestätigt ist beim Schreiben bisher nur die Normaltemperatur (Register 0500).
+> Schreiben mit Absender `ff` braucht die Freigabe einer eigenen Buswache in `/run/wcmguard/state`, die nicht
+> enthalten ist. Das Format steht in `src/lib/ebus/freigabe.h`. Ohne diese Datei bleibt es gesperrt.
+> Nach einer Empfangslücke oder leeren Antwort wird eine Lesung einmal wiederholt, ein begonnener Schreibbefehl nie.
 > Dieser bereinigte Stand ist am Simulator geprüft. Auf der eigenen Anlage läuft eine Fassung mit
 > zusätzlichen Diagnosefunktionen.
 
