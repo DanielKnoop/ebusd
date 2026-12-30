@@ -1,0 +1,12 @@
+Package: ebusd-weishaupt
+Architecture: armhf
+Section: net
+Priority: optional
+Maintainer: DanielKnoop <25453384+DanielKnoop@users.noreply.github.com>
+Homepage: https://github.com/DanielKnoop/ebusd
+Depends: libc6 (>= 2.38), libgcc-s1, libstdc++6 (>= 13.2), libmosquitto1 (>= 2.0), libssl3t64 (>= 3.0), ca-certificates
+Suggests: ttyebus-gpio-dkms
+Description: ebusd mit Weishaupt-Laufzeitprüfsumme für Raspberry Pi Zero W
+ Für Raspberry Pi OS 13 (ARMv6 Hardfloat) mit MQTT und TLS.
+ Enthält den Daemon unter /usr/lib/ebusd-weishaupt/ebusd.
+ Installation und Entfernung ändern weder Dienst noch Konfiguration.

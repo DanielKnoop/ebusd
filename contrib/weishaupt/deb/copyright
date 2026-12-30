@@ -1,0 +1,11 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: ebusd
+Source: https://github.com/aghulas/ebusd/tree/v26.1-weishaupt.3
+
+Files: *
+Copyright: 2014-2026 John Baier
+           2012-2014 Roland Jax
+           2026 Mitwirkende des Weishaupt-Forks
+License: GPL-3+
+ Auf Debian-Systemen ist die vollständige GNU General Public License
+ Version 3 unter /usr/share/common-licenses/GPL-3 zu finden.
