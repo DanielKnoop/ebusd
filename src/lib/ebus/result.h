@@ -65,7 +65,8 @@ enum result_t {
   RESULT_ERR_SYN = -24,             //!< SYN received instead of answer
   RESULT_ERR_SYMBOL = -25,          //!< wrong symbol received instead of sent symbol
 
-  RESULT_ERR_NOTAUTHORIZED = -26    //!< not authorized for this action
+  RESULT_ERR_NOTAUTHORIZED = -26,   //!< not authorized for this action
+  RESULT_ERR_RESPONSE_CONTENT = -27 //!< invalid response content, do not retry
 };
 
 

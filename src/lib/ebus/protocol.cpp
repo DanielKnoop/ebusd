@@ -231,6 +231,9 @@ result_t ProtocolHandler::sendAndWait(const MasterSymbolString& master, SlaveSym
     if (result == RESULT_OK) {
       break;
     }
+    if (result == RESULT_ERR_RESPONSE_CONTENT) {
+      break;  // Der Transport wurde vollständig quittiert.
+    }
     if (!success || result == RESULT_ERR_NO_SIGNAL || result == RESULT_ERR_SEND || result == RESULT_ERR_DEVICE) {
       logError(lf_bus, "send to %2.2x: %s, give up", master[1], getResultCode(result));
       break;

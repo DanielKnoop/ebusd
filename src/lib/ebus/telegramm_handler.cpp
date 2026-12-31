@@ -9,6 +9,7 @@
 #include "lib/utils/log.h"
 #include "paket.h"
 #include "freigabe.h"
+#include "lesefilter.h"
 #include "telegramm.h"
 extern "C" {
 #include "passiv.h"
@@ -163,7 +164,7 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
   }
 
   void injectMessage(const MasterSymbolString& master, const SlaveSymbolString& slave) override {
-    if (master.isComplete())
+    if (master.isComplete() && !wtcVerwerfen(master, slave))
       melden(md_recv, master, slave);
   }
 
@@ -409,7 +410,7 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
       if (!eigeneFahrt_ && (roh.flags & PASSIV_OK)) {
         MasterSymbolString master;
         SlaveSymbolString slave;
-        if (zerlegen(roh, &master, &slave))
+        if (zerlegen(roh, &master, &slave) && !wtcVerwerfen(master, slave))
           melden(md_recv, master, slave);
       }
     }
@@ -506,6 +507,10 @@ class TelegrammProtocolHandler final : public ProtocolHandler {
       if (!(e.flags & TG_GUELTIG) || e.n < 1 || e.n > TG_MAX_DATEN+1 ||
           e.n != 1u + e.daten[0]) return false;
       for (uint32_t i = 0; i < e.n; ++i) antwort.push_back(e.daten[i]);
+      if (wtcVerwerfen(m, antwort)) {
+        fertig(RESULT_ERR_RESPONSE_CONTENT, SlaveSymbolString());
+        return true;
+      }
     } else if (e.n || (e.flags & TG_GUELTIG)) {
       return false;
     }

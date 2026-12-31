@@ -52,6 +52,7 @@ const char* getResultCode(result_t resultCode) {
   case RESULT_ERR_SYN:          return "ERR: SYN received";
   case RESULT_ERR_SYMBOL:       return "ERR: wrong symbol received";
   case RESULT_ERR_NOTAUTHORIZED: return "ERR: not authorized";
+  case RESULT_ERR_RESPONSE_CONTENT: return "ERR: invalid response content";
 
   default:
     if (resultCode >= 0) {
